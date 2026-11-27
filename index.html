@@ -1,0 +1,390 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#14213d">
+<meta name="robots" content="noindex,nofollow">
+<title>Portfel</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root{--bg:#f4f6fa;--card:#fff;--fg:#14213d;--muted:#6b7280;--line:#e5e7eb;--up:#0f9d58;--down:#d93025;--acc:#1f3864;--chip:#eef2f8}
+@media (prefers-color-scheme:dark){:root{--bg:#0d1117;--card:#161b22;--fg:#e6edf3;--muted:#8b949e;--line:#30363d;--up:#3fb950;--down:#f85149;--acc:#58a6ff;--chip:#21262d}}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-tap-highlight-color:transparent}
+body{padding:env(safe-area-inset-top) 0 calc(24px + env(safe-area-inset-bottom))}
+.wrap{max-width:560px;margin:0 auto;padding:0 16px}
+.hidden{display:none!important}
+button{font:inherit;border:0;border-radius:12px;padding:12px 16px;background:var(--acc);color:#fff;font-weight:600;cursor:pointer}
+button.ghost{background:var(--chip);color:var(--fg)}
+input{font:inherit;width:100%;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--fg)}
+/* lock */
+#lock{min-height:90vh;display:flex;flex-direction:column;justify-content:center;gap:14px;text-align:center}
+#lock h1{font-size:28px;margin:0}
+#lock .sub{color:var(--muted)}
+#lock form{display:flex;flex-direction:column;gap:10px;margin-top:8px}
+.err{color:var(--down);min-height:1.4em}
+/* app */
+header{display:flex;align-items:center;justify-content:space-between;padding:14px 0 6px}
+header h2{margin:0;font-size:17px}
+.total{font-size:34px;font-weight:700;letter-spacing:-.5px;margin:4px 0 2px}
+.row{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
+.muted{color:var(--muted);font-size:13px}
+.up{color:var(--up)}.down{color:var(--down)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 16px;margin:12px 0}
+.card h3{margin:0 0 10px;font-size:15px}
+.kpis{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.kpi{background:var(--chip);border-radius:12px;padding:10px 12px}
+.kpi b{display:block;font-size:17px}
+.list .it{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-top:1px solid var(--line)}
+.list .it:first-child{border-top:0}
+.it .l{min-width:0}
+.it .l div:first-child{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.it .r{text-align:right;white-space:nowrap}
+.bar{height:6px;border-radius:3px;background:var(--chip);margin-top:4px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--acc)}
+.donut{display:flex;gap:14px;align-items:center;flex-wrap:wrap;justify-content:center}
+.donut svg{flex:0 0 170px;width:170px;height:170px}
+.legend{font-size:13px;flex:1 1 100%;min-width:0;columns:2;column-gap:12px}
+.legend div{display:flex;gap:6px;align-items:flex-start;break-inside:avoid;margin-bottom:3px}
+.legend i{margin-top:4px}
+.legend i{flex:0 0 10px;height:10px;border-radius:2px}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}
+.tabs button{padding:6px 10px;font-size:13px;border-radius:999px}
+#spark{width:100%;height:70px}
+.foot{color:var(--muted);font-size:12px;text-align:center;margin:18px 0}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<section id="lock">
+  <h1>Portfel</h1>
+  <div class="sub" id="lockMsg">Odblokuj, aby zobaczyć portfel</div>
+  <button id="bioBtn" class="hidden" type="button">Odblokuj odciskiem palca</button>
+  <form id="pwForm" class="hidden" autocomplete="off">
+    <input id="pw" type="password" placeholder="Hasło do aplikacji" autocomplete="current-password">
+    <button type="submit">Odblokuj</button>
+  </form>
+  <button id="usePw" class="ghost hidden" type="button">Użyj hasła</button>
+  <div class="err" id="lockErr"></div>
+</section>
+
+<section id="app" class="hidden">
+  <header><h2>Mój portfel</h2><div><button id="refresh" class="ghost" type="button">Odśwież</button></div></header>
+  <div class="total" id="total">–</div>
+  <div class="row"><div id="pl"></div><div class="muted" id="live"></div></div>
+
+  <div class="card"><div class="kpis" id="kpis"></div></div>
+
+  <div class="card"><h3>Platformy</h3><div class="list" id="platforms"></div></div>
+
+  <div class="card"><h3>Krypto</h3><div class="list" id="crypto"></div></div>
+
+  <div class="card"><h3>Akcje i ETF według kategorii</h3><div class="donut"><svg id="pie" viewBox="0 0 42 42"></svg><div class="legend" id="legend"></div></div></div>
+
+  <div class="card"><h3>Dywidendy</h3><div class="kpis" id="divk"></div><div class="list" id="divy" style="margin-top:8px"></div></div>
+
+  <div class="card"><h3>Wartość w czasie</h3><svg id="spark" preserveAspectRatio="none"></svg><div class="row muted" id="sparkLbl"></div></div>
+
+  <div class="card"><h3>Pozycje</h3><div class="tabs" id="posTabs"></div><div class="list" id="positions"></div></div>
+
+  <div class="foot" id="foot"></div>
+  <div class="foot"><button id="bioSetup" class="ghost hidden" type="button">Włącz odblokowanie odciskiem palca</button>
+    <div style="margin-top:10px"><button id="lockNow" class="ghost" type="button">Zablokuj</button>
+    <button id="forget" class="ghost" type="button">Zapomnij to urządzenie</button></div></div>
+</section>
+</div>
+
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const DATA_URL = "data.enc";
+const LOCK_AFTER_MS = 60 * 1000;
+let KEY = null, ENC = null, DATA = null, LIVE = {crypto: {}, fx: null, at: null}, hiddenAt = 0, posFilter = "Wszystkie";
+
+/* ---------- helpers ---------- */
+function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+const b64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+const rnd = n => crypto.getRandomValues(new Uint8Array(n));
+let FMT = null;
+function money(v, cur) {
+  if (v == null || isNaN(v)) return "–";
+  try { return new Intl.NumberFormat("pl-PL", {style: "currency", currency: cur || DATA.base, maximumFractionDigits: Math.abs(v) < 100 ? 2 : 0}).format(v); }
+  catch (e) { return v.toFixed(2) + " " + (cur || ""); }
+}
+const pct = v => (v == null || !isFinite(v)) ? "–" : (v >= 0 ? "+" : "") + (v * 100).toFixed(1) + "%";
+const sign = v => (v >= 0 ? "+" : "−") + money(Math.abs(v)).replace("-", "");
+const cls = v => v >= 0 ? "up" : "down";
+
+/* ---------- key storage (IndexedDB, non-extractable CryptoKey) ---------- */
+function idb() {
+  return new Promise((res, rej) => { const r = indexedDB.open("portfel", 1);
+    r.onupgradeneeded = () => r.result.createObjectStore("kv"); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
+}
+async function kv(op, k, v) {
+  const db = await idb();
+  return new Promise((res, rej) => { const tx = db.transaction("kv", op === "get" ? "readonly" : "readwrite"); const st = tx.objectStore("kv");
+    const r = op === "get" ? st.get(k) : op === "put" ? st.put(v, k) : st.delete(k);
+    r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
+}
+
+/* ---------- crypto ---------- */
+async function deriveKey(password, enc) {
+  const base = await crypto.subtle.importKey("raw", new TextEncoder().encode(password), "PBKDF2", false, ["deriveKey"]);
+  return crypto.subtle.deriveKey({name: "PBKDF2", hash: "SHA-256", salt: b64(enc.salt), iterations: enc.iter},
+    base, {name: "AES-GCM", length: 256}, false, ["decrypt"]);
+}
+async function decrypt(key, enc) {
+  const pt = await crypto.subtle.decrypt({name: "AES-GCM", iv: b64(enc.iv)}, key, b64(enc.ct));
+  return JSON.parse(new TextDecoder().decode(pt));
+}
+
+/* ---------- data ---------- */
+async function loadEnc() {
+  try {
+    const r = await fetch(DATA_URL + "?t=" + Date.now(), {cache: "no-store"});
+    if (!r.ok) throw new Error("HTTP " + r.status);
+    const t = await r.text(); try { localStorage.setItem("enc", t); } catch (e) {}
+    return JSON.parse(t);
+  } catch (e) {
+    let t = null; try { t = localStorage.getItem("enc"); } catch (e2) {}
+    if (t) return JSON.parse(t);
+    throw e;
+  }
+}
+
+/* ---------- WebAuthn (odcisk palca / blokada ekranu telefonu) ---------- */
+const bioId = () => { try { return localStorage.getItem("bioId"); } catch (e) { return null; } };
+async function bioAvailable() {
+  return !!(window.PublicKeyCredential && PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable &&
+    await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable().catch(() => false));
+}
+async function bioRegister() {
+  const cred = await navigator.credentials.create({publicKey: {
+    rp: {name: "Portfel"}, user: {id: rnd(16), name: "portfel", displayName: "Portfel"}, challenge: rnd(32),
+    pubKeyCredParams: [{type: "public-key", alg: -7}, {type: "public-key", alg: -257}],
+    authenticatorSelection: {authenticatorAttachment: "platform", userVerification: "required", residentKey: "discouraged"},
+    timeout: 60000}});
+  const id = btoa(String.fromCharCode(...new Uint8Array(cred.rawId)));
+  localStorage.setItem("bioId", id);
+}
+async function bioVerify() {
+  const id = bioId(); if (!id) return false;
+  await navigator.credentials.get({publicKey: {challenge: rnd(32), timeout: 60000, userVerification: "required",
+    allowCredentials: [{type: "public-key", id: b64(id)}]}});
+  return true;
+}
+
+/* ---------- lock flow ---------- */
+function showLock(msg) {
+  $("app").classList.add("hidden"); $("lock").classList.remove("hidden");
+  $("lockErr").textContent = ""; if (msg) $("lockMsg").textContent = msg;
+}
+async function startLock() {
+  showLock();
+  const stored = await kv("get", "key").catch(() => null);
+  if (stored && bioId()) {
+    $("bioBtn").classList.remove("hidden"); $("usePw").classList.remove("hidden"); $("pwForm").classList.add("hidden");
+    tryBio();
+  } else {
+    $("bioBtn").classList.add("hidden"); $("usePw").classList.add("hidden"); $("pwForm").classList.remove("hidden");
+    $("lockMsg").textContent = stored ? "Wpisz hasło" : "Pierwsze uruchomienie: wpisz hasło ustawione na komputerze";
+  }
+}
+async function tryBio() {
+  $("lockErr").textContent = "";
+  try { if (await bioVerify()) { KEY = await kv("get", "key"); await openApp(); } }
+  catch (e) { $("lockErr").textContent = "Nie udało się. Spróbuj ponownie albo użyj hasła."; }
+}
+$("bioBtn").onclick = tryBio;
+$("usePw").onclick = () => { $("pwForm").classList.remove("hidden"); $("pw").focus(); };
+$("pwForm").onsubmit = async ev => {
+  ev.preventDefault(); $("lockErr").textContent = "Sprawdzam…";
+  try {
+    ENC = await loadEnc();
+    const k = await deriveKey($("pw").value, ENC);
+    DATA = await decrypt(k, ENC);
+    KEY = k; $("pw").value = "";
+    await kv("put", "key", k);
+    await openApp(true);
+  } catch (e) { $("lockErr").textContent = (e && e.name === "OperationError") ? "Złe hasło." : "Błąd: " + (e.message || e); }
+};
+
+async function openApp(fresh) {
+  $("lock").classList.add("hidden"); $("app").classList.remove("hidden");
+  if (!fresh || !DATA) await reload(false); else render();
+  if (!bioId() && await bioAvailable()) $("bioSetup").classList.remove("hidden");
+  refreshLive();
+}
+async function reload(live = true) {
+  try {
+    ENC = await loadEnc();
+    DATA = await decrypt(KEY, ENC);
+  } catch (e) {
+    if (e && e.name === "OperationError") { await kv("del", "key"); try { localStorage.removeItem("bioId"); } catch (e2) {}
+      KEY = null; startLock(); $("lockErr").textContent = "Hasło zostało zmienione na komputerze – wpisz nowe."; return; }
+    if (!DATA) { $("foot").textContent = "Brak danych: " + (e.message || e); return; }
+  }
+  render();
+  if (live) refreshLive();
+}
+$("bioSetup").onclick = async () => {
+  try { await bioRegister(); $("bioSetup").classList.add("hidden"); alert("Gotowe – następnym razem odblokujesz odciskiem palca."); }
+  catch (e) { alert("Nie udało się włączyć: " + (e.message || e)); }
+};
+$("lockNow").onclick = () => { DATA = null; startLock(); };
+$("forget").onclick = async () => {
+  if (!confirm("Usunąć zapisany klucz z tego telefonu? Trzeba będzie wpisać hasło ponownie.")) return;
+  await kv("del", "key"); try { localStorage.removeItem("bioId"); localStorage.removeItem("enc"); } catch (e) {}
+  KEY = null; DATA = null; startLock();
+};
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) hiddenAt = Date.now();
+  else if (KEY && hiddenAt && Date.now() - hiddenAt > LOCK_AFTER_MS) { DATA = null; startLock(); }
+  else if (KEY && DATA) refreshLive();
+});
+
+/* ---------- live prices ---------- */
+async function refreshLive() {
+  if (!DATA) return;
+  $("live").textContent = "Pobieram ceny…";
+  const ids = [...new Set(DATA.positions.filter(p => p.src === "coingecko" && p.tk).map(p => p.tk.toLowerCase()))];
+  const curs = [...new Set(DATA.positions.map(p => p.cur).concat([DATA.base]).filter(c => c && c !== "EUR"))];
+  const jobs = [];
+  if (ids.length) jobs.push(fetch("https://api.coingecko.com/api/v3/simple/price?vs_currencies=usd&ids=" + encodeURIComponent(ids.join(",")))
+    .then(r => r.ok ? r.json() : {}).then(j => { for (const k in j) if (j[k] && typeof j[k].usd === "number") LIVE.crypto[k] = j[k].usd; }).catch(() => {}));
+  jobs.push(fetch("https://api.frankfurter.dev/v1/latest?from=EUR&to=" + encodeURIComponent(curs.join(",")))
+    .then(r => r.ok ? r.json() : null).then(j => { if (j && j.rates) { const fx = {EUR: 1}; for (const c in j.rates) fx[c] = 1 / j.rates[c]; LIVE.fx = fx; } }).catch(() => {}));
+  await Promise.all(jobs);
+  LIVE.at = new Date();
+  render();
+}
+
+/* ---------- compute ---------- */
+function fxOf(c) { const live = LIVE.fx && LIVE.fx[c]; return live || DATA.fx[c] || null; }
+function compute() {
+  const base = DATA.base, fb = fxOf(base);
+  const rows = DATA.positions.map(p => {
+    let px = p.px, cur = p.cur, isLive = false;
+    if (p.src === "coingecko" && LIVE.crypto[(p.tk || "").toLowerCase()] != null) { px = LIVE.crypto[p.tk.toLowerCase()]; cur = "USD"; isLive = true; }
+    let v = p.v;
+    const f = fxOf(cur);
+    if (typeof p.q === "number" && typeof px === "number" && f && fb) v = p.q * px * f / fb;
+    const cost = typeof p.cost === "number" ? p.cost : null;
+    return Object.assign({}, p, {pxNow: px, curNow: cur, vNow: v || 0, pl: cost != null ? (v || 0) - cost : null, isLive});
+  });
+  return rows;
+}
+
+/* ---------- render ---------- */
+const COLORS = ["#4e79a7","#f28e2b","#e15759","#76b7b2","#59a14f","#edc948","#b07aa1","#ff9da7","#9c755f","#bab0ac","#1f77b4","#2ca02c","#d62728","#9467bd","#8c564b","#17becf"];
+function render() {
+  if (!DATA) return;
+  const rows = compute(), base = DATA.base;
+  const total = rows.reduce((s, r) => s + r.vNow, 0);
+  const cost = rows.reduce((s, r) => s + (r.cost || 0), 0);
+  const pl = rows.reduce((s, r) => s + (r.pl || 0), 0);
+  $("total").textContent = money(total, base);
+  $("pl").replaceChildren(el("span", cls(pl), sign(pl) + " (" + pct(cost ? pl / cost : 0) + ")"), el("span", "muted", " na pozycjach"));
+  $("live").textContent = LIVE.at ? "krypto na żywo " + LIVE.at.toLocaleTimeString("pl-PL", {hour: "2-digit", minute: "2-digit"}) : "";
+
+  // KPI
+  const flows = DATA.flows || {}; let net = 0, fv = 0;
+  for (const k in flows) { net += flows[k].net || 0; fv += rows.filter(r => r.p === k).reduce((s, r) => s + r.vNow, 0); }
+  const k = $("kpis"); k.replaceChildren();
+  const kpi = (label, val, c) => { const d = el("div", "kpi"); d.append(el("span", "muted", label), el("b", c || "", val)); k.append(d); };
+  if (net) kpi("Wynik od wpłat", sign(fv - net) + " " + pct((fv - net) / net), cls(fv - net));
+  kpi("Wpłacono netto", money(net, base));
+  const crypto = rows.filter(r => r.t === "Krypto").reduce((s, r) => s + r.vNow, 0);
+  const cash = rows.filter(r => r.t === "Gotówka").reduce((s, r) => s + r.vNow, 0);
+  kpi("Krypto", money(crypto, base)); kpi("Gotówka", money(cash, base));
+
+  // platforms
+  const byP = {}; rows.forEach(r => { byP[r.p] = byP[r.p] || {v: 0, pl: 0}; byP[r.p].v += r.vNow; byP[r.p].pl += r.pl || 0; });
+  const pl_ = $("platforms"); pl_.replaceChildren();
+  Object.entries(byP).sort((a, b) => b[1].v - a[1].v).forEach(([name, o]) => {
+    const it = el("div", "it"), l = el("div", "l"), r = el("div", "r");
+    l.append(el("div", "", name));
+    const bar = el("div", "bar"), i = el("i"); i.style.width = (total ? o.v / total * 100 : 0).toFixed(1) + "%"; bar.append(i); l.append(bar);
+    r.append(el("div", "", money(o.v, base)), el("div", "muted " + cls(o.pl), sign(o.pl)));
+    l.style.flex = "1"; it.append(l, r); pl_.append(it);
+  });
+
+  // crypto by coin
+  const cr = $("crypto"); cr.replaceChildren();
+  const coins = {};
+  rows.filter(r => r.t === "Krypto").forEach(r => { const id = (r.tk || r.n).toLowerCase(); const c = coins[id] = coins[id] || {q: 0, v: 0, cost: 0, px: r.pxNow, live: r.isLive};
+    c.q += r.q || 0; c.v += r.vNow; c.cost += r.cost || 0; });
+  const NAMES = {bitcoin: "Bitcoin (BTC)", ethereum: "Ethereum (ETH)", swissborg: "BORG"};
+  Object.entries(coins).sort((a, b) => b[1].v - a[1].v).forEach(([id, c]) => {
+    const it = el("div", "it"), l = el("div", "l"), r = el("div", "r");
+    const avgBase = c.q ? c.cost / c.q : 0, usdPerBase = (fxOf(base) || 1) / (fxOf("USD") || 1);
+    l.append(el("div", "", NAMES[id] || id), el("div", "muted",
+      (c.q < 10 ? c.q.toFixed(5) : c.q.toFixed(2)) + " · cena " + money(c.px, "USD") + (c.cost ? " · śr. zakup " + money(avgBase * usdPerBase, "USD") : "")));
+    const p = c.v - c.cost;
+    r.append(el("div", "", money(c.v, base)), el("div", "muted " + cls(p), c.cost ? sign(p) + " " + pct(p / c.cost) : ""));
+    it.append(l, r); cr.append(it);
+  });
+
+  // categories donut (stocks & ETF only)
+  const byC = {}; rows.filter(r => r.t !== "Krypto" && r.t !== "Gotówka" && r.vNow > 0.005).forEach(r => { const c = r.cat || "Inne"; byC[c] = (byC[c] || 0) + r.vNow; });
+  const cats = Object.entries(byC).sort((a, b) => b[1] - a[1]); const ct = cats.reduce((s, c) => s + c[1], 0);
+  const svg = $("pie"); svg.replaceChildren(); const lg = $("legend"); lg.replaceChildren();
+  let off = 25; const NS = "http://www.w3.org/2000/svg";
+  cats.forEach(([name, v], i) => {
+    const frac = ct ? v / ct * 100 : 0, color = COLORS[i % COLORS.length];
+    const c = document.createElementNS(NS, "circle");
+    c.setAttribute("cx", "21"); c.setAttribute("cy", "21"); c.setAttribute("r", "15.915"); c.setAttribute("fill", "transparent");
+    c.setAttribute("stroke", color); c.setAttribute("stroke-width", "7");
+    c.setAttribute("stroke-dasharray", frac.toFixed(3) + " " + (100 - frac).toFixed(3)); c.setAttribute("stroke-dashoffset", off.toFixed(3));
+    svg.append(c); off = (off - frac + 100) % 100;
+    const d = el("div"), sw = el("i"); sw.style.background = color; d.append(sw, el("span", "", name + " " + frac.toFixed(0) + "%")); lg.append(d);
+  });
+
+  // dividends
+  const inc = DATA.income || {}; const dk = $("divk"); dk.replaceChildren();
+  const k2 = (label, val) => { const d = el("div", "kpi"); d.append(el("span", "muted", label), el("b", "", val)); dk.append(d); };
+  k2("Dywidendy " + (inc.year || ""), money(inc.div_year, base)); k2("Dywidendy razem", money(inc.div_total, base));
+  const dy = $("divy"); dy.replaceChildren();
+  (inc.by_year || []).filter(y => y[1]).forEach(y => { const it = el("div", "it"); it.append(el("div", "l", String(y[0])), el("div", "r", money(y[1], base))); dy.append(it); });
+
+  // history sparkline
+  const h = (DATA.history || []).slice(-120); const sp = $("spark"); sp.replaceChildren();
+  if (h.length > 1) {
+    const vals = h.map(x => x[1]), mn = Math.min(...vals), mx = Math.max(...vals), W = 300, H = 70;
+    sp.setAttribute("viewBox", "0 0 " + W + " " + H);
+    const pts = vals.map((v, i) => (i / (vals.length - 1) * W).toFixed(1) + "," + (H - 4 - (mx > mn ? (v - mn) / (mx - mn) : .5) * (H - 8)).toFixed(1)).join(" ");
+    const pl2 = document.createElementNS(NS, "polyline"); pl2.setAttribute("points", pts); pl2.setAttribute("fill", "none");
+    pl2.setAttribute("stroke", "currentColor"); pl2.setAttribute("stroke-width", "2"); pl2.setAttribute("vector-effect", "non-scaling-stroke");
+    sp.style.color = "var(--acc)"; sp.append(pl2);
+    $("sparkLbl").replaceChildren(el("span", "", h[0][0].slice(0, 10)), el("span", "", money(mn, base) + " – " + money(mx, base)), el("span", "", h[h.length - 1][0].slice(0, 10)));
+  }
+
+  // positions
+  const tabs = ["Wszystkie", ...new Set(rows.map(r => r.p))]; const tb = $("posTabs"); tb.replaceChildren();
+  tabs.forEach(t => { const b = el("button", t === posFilter ? "" : "ghost", t); b.type = "button"; b.onclick = () => { posFilter = t; render(); }; tb.append(b); });
+  const ps = $("positions"); ps.replaceChildren();
+  rows.filter(r => posFilter === "Wszystkie" || r.p === posFilter).sort((a, b) => b.vNow - a.vNow).forEach(r => {
+    const it = el("div", "it"), l = el("div", "l"), rr = el("div", "r");
+    l.append(el("div", "", r.n), el("div", "muted", r.p + (r.t === "Gotówka" ? "" : " · " + (r.q != null ? +r.q.toFixed(6) : "") + " × " + money(r.pxNow, r.curNow))));
+    rr.append(el("div", "", money(r.vNow, base)), el("div", "muted " + (r.pl != null ? cls(r.pl) : ""), r.pl != null && r.t !== "Gotówka" ? sign(r.pl) + " " + pct(r.cost ? r.pl / r.cost : 0) : ""));
+    it.append(l, rr); ps.append(it);
+  });
+
+  $("foot").textContent = "Dane z komputera: " + DATA.updated + ". Ceny krypto i kursy walut na żywo, akcje z ostatniej aktualizacji na PC.";
+}
+$("refresh").onclick = () => reload(true);
+
+/* ---------- start ---------- */
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
+(async () => {
+  const stored = await kv("get", "key").catch(() => null);
+  if (stored) { KEY = stored; }
+  startLock();
+})();
+</script>
+</body>
+</html>
