@@ -1,5 +1,5 @@
 // Portfel – cache aplikacji (dziala tez bez internetu). Dane (data.enc) i ceny pobiera sama aplikacja.
-const CACHE = "portfel-v1";
+const CACHE = "portfel-v2";
 const SHELL = ["./", "index.html", "manifest.webmanifest", "icon-192.png", "icon-512.png"];
 self.addEventListener("install", e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL))); self.skipWaiting(); });
 self.addEventListener("activate", e => {
@@ -8,7 +8,7 @@ self.addEventListener("activate", e => {
 });
 self.addEventListener("fetch", e => {
   const url = new URL(e.request.url);
-  if (url.origin !== location.origin || url.pathname.endsWith("data.enc") || e.request.method !== "GET") return;
+  if (url.origin !== location.origin || url.pathname.endsWith(".enc") || e.request.method !== "GET") return;
   // najpierw siec (nowa wersja aplikacji), potem cache
   e.respondWith(fetch(e.request).then(r => {
     const copy = r.clone(); caches.open(CACHE).then(c => c.put(e.request, copy)); return r;
