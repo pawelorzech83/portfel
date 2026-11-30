@@ -260,7 +260,7 @@ async function refreshLive() {
     .then(r => r.ok ? r.json() : null).then(j => { if (j && j.rates) { const fx = {EUR: 1}; for (const c in j.rates) fx[c] = 1 / j.rates[c]; LIVE.fx = fx; } }).catch(() => {}));
   jobs.push(fetch("prices.enc?t=" + Date.now(), {cache: "no-store"})
     .then(r => r.ok ? r.json() : null)
-    .then(async enc => { if (!enc || !KEY) return; const p = await decrypt(KEY, enc); LIVE.stocks = p.prices || {}; LIVE.stocksAt = p.at ? new Date(p.at) : null; })
+    .then(async enc => { if (!enc || !KEY) return; const p = await decrypt(KEY, enc); LIVE.stocks = p.prices || {}; LIVE.pfx = p.fx || null; LIVE.stocksAt = p.at ? new Date(p.at) : null; })
     .catch(() => {}));
   await Promise.all(jobs);
   LIVE.at = new Date();
@@ -270,7 +270,11 @@ async function refreshLive() {
 /* ---------- compute ---------- */
 function pcTime() { const m = /^(\d{4})-(\d\d)-(\d\d) (\d\d):(\d\d)/.exec(DATA.updated || ""); return m ? new Date(+m[1], m[2] - 1, +m[3], +m[4], +m[5]) : new Date(0); }
 function hhmm(d) { return d.toLocaleTimeString("pl-PL", {hour: "2-digit", minute: "2-digit"}); }
-function fxOf(c) { const live = LIVE.fx && LIVE.fx[c]; return live || DATA.fx[c] || null; }
+function fxOf(c) {
+  // 1) kursy na zywo z GitHuba (jesli nowsze niz dane z PC), 2) kursy z PC, 3) EBC (Frankfurter)
+  if (LIVE.pfx && LIVE.pfx[c] && LIVE.stocksAt && LIVE.stocksAt > pcTime()) return LIVE.pfx[c];
+  return DATA.fx[c] || (LIVE.fx && LIVE.fx[c]) || null;
+}
 function compute() {
   const base = DATA.base, fb = fxOf(base);
   const rows = DATA.positions.map(p => {
