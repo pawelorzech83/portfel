@@ -1,0 +1,39 @@
+name: Ceny akcji
+
+on:
+  schedule:
+    # co 20 minut, pon-pt, 7:00-21:00 UTC (gieldy w Londynie, Frankfurcie i USA)
+    - cron: "*/20 7-21 * * 1-5"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ceny
+  cancel-in-progress: false
+
+jobs:
+  ceny:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Biblioteki
+        run: pip install --quiet requests cryptography
+      - name: Pobierz ceny
+        env:
+          APP_KEY: ${{ secrets.APP_KEY }}
+        run: python ceny_akcji.py
+      - name: Zapisz
+        run: |
+          if [ -z "$(git status --porcelain prices.enc)" ]; then echo "Bez zmian"; exit 0; fi
+          git config user.name "portfel-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add prices.enc
+          git commit -q -m "Ceny akcji"
+          for i in 1 2 3; do git pull -q --rebase && git push -q && exit 0; sleep 5; done
+          exit 1
