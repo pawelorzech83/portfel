@@ -64,15 +64,27 @@ def main():
     print(f"Pobrano ceny: {len(prices)}/{len(tickers)}, błędy: {bad}")
     if not prices:
         return 1
+    # kursy walut na zywo: 1 jednostka = X EUR (jak w arkuszu)
+    curs = {p.get("cur") for p in data.get("positions", [])} | set(data.get("fx", {})) | {data.get("base")}
+    fx = {"EUR": 1.0}
+    for c in sorted(x for x in curs if x and x != "EUR"):
+        try:
+            p, cur, _ = yahoo(f"{c}EUR=X")
+            if cur == "EUR" and p > 0:
+                fx[c] = p
+        except Exception:
+            pass
+        time.sleep(0.3)
+    print(f"Kursy walut: {len(fx) - 1}")
     # bez zmian (np. gielda zamknieta) -> nie nadpisuj pliku, zeby nie robic pustych commitow
     if os.path.exists("prices.enc"):
         try:
             old = dec(json.load(open("prices.enc", encoding="utf-8")), key)
-            if old.get("prices") == prices:
+            if old.get("prices") == prices and old.get("fx") == fx:
                 print("Ceny bez zmian"); return 0
         except Exception:
             pass
-    out = {"v": 1, "at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"), "prices": prices}
+    out = {"v": 1, "at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"), "prices": prices, "fx": fx}
     iv = os.urandom(12)
     ct = AESGCM(key).encrypt(iv, json.dumps(out).encode(), None)
     with open("prices.enc", "w", encoding="utf-8") as f:
