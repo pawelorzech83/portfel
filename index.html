@@ -143,11 +143,25 @@ async function decrypt(key, enc) {
 }
 
 /* ---------- data ---------- */
+// Pliki .enc bierzemy prosto z repozytorium (publikacja GitHub Pages bywa opozniona), a zapasowo ze strony.
+const RAW = location.hostname.endsWith(".github.io")
+  ? "https://raw.githubusercontent.com/" + location.hostname.split(".")[0] + "/" + location.pathname.split("/")[1] + "/main/" : null;
+async function getText(url) {
+  const c = new AbortController(), t = setTimeout(() => c.abort(), 8000);
+  try {
+    const r = await fetch(url + "?t=" + Date.now(), {cache: "no-store", signal: c.signal});
+    if (!r.ok) throw new Error("HTTP " + r.status);
+    const s = await r.text(); if (!JSON.parse(s).ct) throw new Error("zły plik");
+    return s;
+  } finally { clearTimeout(t); }
+}
+async function fetchEnc(name, raw = RAW) {
+  if (raw) { try { return await getText(raw + name); } catch (e) {} }
+  return getText(name);
+}
 async function loadEnc() {
   try {
-    const r = await fetch(DATA_URL + "?t=" + Date.now(), {cache: "no-store"});
-    if (!r.ok) throw new Error("HTTP " + r.status);
-    const t = await r.text(); try { localStorage.setItem("enc", t); } catch (e) {}
+    const t = await fetchEnc(DATA_URL); try { localStorage.setItem("enc", t); } catch (e) {}
     return JSON.parse(t);
   } catch (e) {
     let t = null; try { t = localStorage.getItem("enc"); } catch (e2) {}
@@ -258,9 +272,8 @@ async function refreshLive() {
     .then(r => r.ok ? r.json() : {}).then(j => { for (const k in j) if (j[k] && typeof j[k].usd === "number") LIVE.crypto[k] = j[k].usd; }).catch(() => {}));
   jobs.push(fetch("https://api.frankfurter.dev/v1/latest?from=EUR&to=" + encodeURIComponent(curs.join(",")))
     .then(r => r.ok ? r.json() : null).then(j => { if (j && j.rates) { const fx = {EUR: 1}; for (const c in j.rates) fx[c] = 1 / j.rates[c]; LIVE.fx = fx; } }).catch(() => {}));
-  jobs.push(fetch("prices.enc?t=" + Date.now(), {cache: "no-store"})
-    .then(r => r.ok ? r.json() : null)
-    .then(async enc => { if (!enc || !KEY) return; const p = await decrypt(KEY, enc); LIVE.stocks = p.prices || {}; LIVE.pfx = p.fx || null; LIVE.stocksAt = p.at ? new Date(p.at) : null; })
+  jobs.push(fetchEnc("prices.enc")
+    .then(async t => { if (!KEY) return; const p = await decrypt(KEY, JSON.parse(t)); LIVE.stocks = p.prices || {}; LIVE.pfx = p.fx || null; LIVE.stocksAt = p.at ? new Date(p.at) : null; })
     .catch(() => {}));
   await Promise.all(jobs);
   LIVE.at = new Date();
